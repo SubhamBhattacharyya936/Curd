@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Data Management System</title>
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <nav>
+
+        <button onclick="showHome()">Home</button>
+
+        <button onclick="showAddData()">Add Data</button>
+
+        <button onclick="showViewData()">View Data</button>
+
+    </nav>
+
+    <hr>
+
+
+    <!-- HOME -->
+    <div id="home">
+
+        <h1>Welcome</h1>
+
+        <p>
+            Welcome to our Data Management System
+        </p>
+
+        <p>
+            You can Add, View, Edit and Delete data.
+        </p>
+
+    </div>
+
+
+    <!-- ADD DATA -->
+    <div id="addData" style="display:none;">
+
+        <h2 id="formTitle">Add Data</h2>
+
+        <form id="dataForm">
+
+            <input type="hidden" id="editIndex">
+
+            <label>Name:</label>
+            <br>
+
+            <input
+                type="text"
+                id="name"
+                placeholder="Enter name"
+            >
+
+            <br><br>
+
+            <label>Photo:</label>
+            <br>
+
+            <input
+                type="file"
+                id="photo"
+                accept="image/*"
+            >
+
+            <br><br>
+
+            <img
+                id="photoPreview"
+                width="100"
+                style="display:none;"
+            >
+
+            <br><br>
+
+            <button type="submit" id="submitButton">
+                Add Data
+            </button>
+
+            <button
+                type="button"
+                id="cancelButton"
+                onclick="cancelEdit()"
+                style="display:none;"
+            >
+                Cancel
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- VIEW DATA -->
+    <div id="viewData" style="display:none;">
+
+        <h2>View Data</h2>
+
+        <table border="1" cellpadding="10">
+
+            <thead>
+
+                <tr>
+                    <th>SL</th>
+                    <th>Name</th>
+                    <th>Photo</th>
+                    <th>Edit</th>
+                    <th>Delete</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="dataTable">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- JAVASCRIPT -->
+    <script>
+
+        // Get saved data
+        let dataList =
+            JSON.parse(localStorage.getItem("dataList")) || [];
+
+
+        // ================= HOME =================
+
+        function showHome() {
+
+            document.getElementById("home").style.display = "block";
+
+            document.getElementById("addData").style.display = "none";
+
+            document.getElementById("viewData").style.display = "none";
+
+        }
+
+
+        // ================= ADD DATA =================
+
+        function showAddData() {
+
+            document.getElementById("home").style.display = "none";
+
+            document.getElementById("addData").style.display = "block";
+
+            document.getElementById("viewData").style.display = "none";
+
+        }
+
+
+        // ================= VIEW DATA =================
+
+        function showViewData() {
+
+            document.getElementById("home").style.display = "none";
+
+            document.getElementById("addData").style.display = "none";
+
+            document.getElementById("viewData").style.display = "block";
+
+            displayData();
+
+        }
+
+
+        // ================= PHOTO PREVIEW =================
+
+        document.getElementById("photo").addEventListener(
+            "change",
+            function() {
+
+                let file = this.files[0];
+
+                if (file) {
+
+                    let reader = new FileReader();
+
+                    reader.onload = function(e) {
+
+                        document.getElementById("photoPreview").src =
+                            e.target.result;
+
+                        document.getElementById("photoPreview").style.display =
+                            "block";
+
+                    };
+
+                    reader.readAsDataURL(file);
+
+                }
+
+            }
+        );
+
+
+        // ================= ADD / UPDATE =================
+
+        document.getElementById("dataForm").addEventListener(
+            "submit",
+            function(event) {
+
+                event.preventDefault();
+
+
+                let name =
+                    document.getElementById("name").value;
+
+                let photo =
+                    document.getElementById("photo");
+
+                let editIndex =
+                    document.getElementById("editIndex").value;
+
+
+                if (name == "") {
+
+                    alert("Please enter name");
+
+                    return;
+
+                }
+
+
+                // ================= UPDATE =================
+
+                if (editIndex != "") {
+
+                    let index = Number(editIndex);
+
+
+                    // New photo selected
+                    if (photo.files.length > 0) {
+
+                        let reader = new FileReader();
+
+                        reader.onload = function(e) {
+
+                            dataList[index].name = name;
+
+                            dataList[index].photo = e.target.result;
+
+                            saveData();
+
+                            alert("Data updated successfully");
+
+                            cancelEdit();
+
+                            showViewData();
+
+                        };
+
+                        reader.readAsDataURL(photo.files[0]);
+
+                    }
+
+                    // Keep old photo
+                    else {
+
+                        dataList[index].name = name;
+
+                        saveData();
+
+                        alert("Data updated successfully");
+
+                        cancelEdit();
+
+                        showViewData();
+
+                    }
+
+                }
+
+
+                // ================= ADD NEW DATA =================
+
+                else {
+
+                    if (photo.files.length == 0) {
+
+                        alert("Please select photo");
+
+                        return;
+
+                    }
+
+
+                    let reader = new FileReader();
+
+
+                    reader.onload = function(e) {
+
+                        let newData = {
+
+                            name: name,
+
+                            photo: e.target.result
+
+                        };
+
+
+                        dataList.push(newData);
+
+                        saveData();
+
+
+                        alert("Data added successfully");
+
+
+                        document.getElementById("dataForm").reset();
+
+                        document.getElementById("photoPreview").style.display =
+                            "none";
+
+
+                        showViewData();
+
+                    };
+
+
+                    reader.readAsDataURL(photo.files[0]);
+
+                }
+
+            }
+        );
+
+
+        // ================= SAVE DATA =================
+
+        function saveData() {
+
+            localStorage.setItem(
+                "dataList",
+                JSON.stringify(dataList)
+            );
+
+        }
+
+
+        // ================= DISPLAY DATA =================
+
+        function displayData() {
+
+            let table =
+                document.getElementById("dataTable");
+
+
+            table.innerHTML = "";
+
+
+            if (dataList.length == 0) {
+
+                table.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            No Data Available
+                        </td>
+                    </tr>
+                `;
+
+                return;
+
+            }
+
+
+            for (let i = 0; i < dataList.length; i++) {
+
+                table.innerHTML += `
+
+                    <tr>
+
+                        <td>
+                            ${i + 1}
+                        </td>
+
+                        <td>
+                            ${dataList[i].name}
+                        </td>
+
+                        <td>
+                            <img
+                                src="${dataList[i].photo}"
+                                width="80"
+                            >
+                        </td>
+
+                        <td>
+
+                            <button
+                                onclick="editData(${i})"
+                            >
+                                Edit
+                            </button>
+
+                        </td>
+
+                        <td>
+
+                            <button
+                                onclick="deleteData(${i})"
+                            >
+                                Delete
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                `;
+
+            }
+
+        }
+
+
+        // ================= EDIT =================
+
+        function editData(index) {
+
+            showAddData();
+
+
+            document.getElementById("formTitle").innerHTML =
+                "Edit Data";
+
+
+            document.getElementById("name").value =
+                dataList[index].name;
+
+
+            document.getElementById("editIndex").value =
+                index;
+
+
+            document.getElementById("submitButton").innerHTML =
+                "Update Data";
+
+
+            document.getElementById("cancelButton").style.display =
+                "inline";
+
+
+            document.getElementById("photoPreview").src =
+                dataList[index].photo;
+
+
+            document.getElementById("photoPreview").style.display =
+                "block";
+
+        }
+
+
+        // ================= CANCEL EDIT =================
+
+        function cancelEdit() {
+
+            document.getElementById("dataForm").reset();
+
+
+            document.getElementById("editIndex").value = "";
+
+
+            document.getElementById("formTitle").innerHTML =
+                "Add Data";
+
+
+            document.getElementById("submitButton").innerHTML =
+                "Add Data";
+
+
+            document.getElementById("cancelButton").style.display =
+                "none";
+
+
+            document.getElementById("photoPreview").style.display =
+                "none";
+
+        }
+
+
+        // ================= DELETE =================
+
+        function deleteData(index) {
+
+            let answer = confirm(
+                "Are you sure you want to delete " +
+                dataList[index].name + "?"
+            );
+
+
+            if (answer) {
+
+                dataList.splice(index, 1);
+
+                saveData();
+
+                displayData();
+
+                alert("Data deleted successfully");
+
+            }
+
+        }
+
+
+        // ================= START =================
+
+        showHome();
+
+    </script>
+
+</body>
+</html>
